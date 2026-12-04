@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1216">
+  <title>Kamera Nəzarət Sistemi</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">📷 Kamera Nəzarət</div>
+  <div class="statusbar" id="statusbar">
+    <span class="pill" id="st-conn"><span class="dot"></span><span>…</span></span>
+    <span class="pill" id="st-fps">FPS –</span>
+    <span class="pill hide-sm" id="st-model">model –</span>
+    <span class="pill hide-sm" id="st-source">mənbə –</span>
+  </div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="live" class="active">Canlı</button>
+  <button data-tab="events">Hadisələr</button>
+  <button data-tab="gallery">Qalereya</button>
+  <button data-tab="zones">Zonalar</button>
+  <button data-tab="settings">Ayarlar</button>
+</nav>
+
+<main>
+  <!-- LIVE -->
+  <section id="tab-live" class="tab active">
+    <div class="live-grid">
+      <div class="card video-card">
+        <img id="live-img" alt="Canlı görüntü">
+        <div class="video-msg" id="state-msg"></div>
+      </div>
+      <div class="side">
+        <div class="card">
+          <h3>Hazırda kadrda</h3>
+          <div id="counters" class="counters"><span class="muted">Heç nə yoxdur</span></div>
+        </div>
+        <div class="card">
+          <h3>Bu gün</h3>
+          <div class="today">
+            <div><b id="today-events">0</b><span>hadisə</span></div>
+            <div><b id="today-alerts">0</b><span>xəbərdarlıq</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Son hadisələr</h3>
+          <div id="recent" class="event-list compact"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- EVENTS -->
+  <section id="tab-events" class="tab">
+    <div class="card">
+      <div class="filters">
+        <label>Sinif
+          <select id="f-class"><option value="">Hamısı</option></select>
+        </label>
+        <label>Tarix <input type="date" id="f-date"></label>
+        <label>Növ
+          <select id="f-kind">
+            <option value="">Hamısı</option>
+            <option value="detection">Aşkarlama</option>
+            <option value="rule">Qayda (xəbərdarlıq)</option>
+          </select>
+        </label>
+        <button id="f-clear" class="ghost">Təmizlə</button>
+      </div>
+      <div class="muted small" id="events-total"></div>
+      <div id="events" class="event-list"></div>
+      <button id="events-more" class="ghost wide" hidden>Daha çox göstər</button>
+    </div>
+  </section>
+
+  <!-- GALLERY -->
+  <section id="tab-gallery" class="tab">
+    <div class="card">
+      <div class="seg" id="gal-seg">
+        <button data-kind="snapshots" class="active">Şəkillər</button>
+        <button data-kind="clips">Videolar</button>
+      </div>
+      <div id="gallery" class="gallery"></div>
+    </div>
+  </section>
+
+  <!-- ZONES -->
+  <section id="tab-zones" class="tab">
+    <div class="card">
+      <p class="muted small">Kadrı dondurun, şəkil üzərində zonanın künclərinə klikləyin (ən azı 3 nöqtə), ad verin və yadda saxlayın.
+        Obyektin "zonada" sayılması üçün onun qutusunun <b>aşağı-orta nöqtəsi</b> zonanın içində olmalıdır.</p>
+      <div class="zone-editor">
+        <div class="zone-canvas-wrap" id="zone-wrap">
+          <img id="zone-img" alt="">
+          <canvas id="zone-canvas"></canvas>
+        </div>
+        <div class="zone-tools">
+          <button id="z-freeze">🔄 Kadrı yenilə</button>
+          <button id="z-undo" class="ghost">↶ Son nöqtəni sil</button>
+          <button id="z-reset" class="ghost">✕ Təmizlə</button>
+          <label>Zona adı <input id="z-name" placeholder="məs. darvaza" maxlength="60"></label>
+          <label>Rəng <input id="z-color" type="color" value="#00c8ff"></label>
+          <button id="z-save" class="primary">💾 Zonanı yadda saxla</button>
+          <div id="z-msg" class="msg"></div>
+          <h3>Mövcud zonalar</h3>
+          <div id="zone-list"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="tab-settings" class="tab">
+    <div class="card">
+      <h3>Əsas ayarlar</h3>
+      <form id="settings-form" class="form-grid">
+        <label>Video mənbəyi
+          <input name="source" id="s-source" required>
+          <small>0 = noutbukun kamerası, 1 = ikinci kamera, rtsp://… = IP kamera, video.mp4, mock = test</small>
+        </label>
+        <label>Model
+          <input name="model" id="s-model">
+          <small>yolo11n.pt (sürətli) · yolo11s.pt (dəqiq, yavaş)</small>
+        </label>
+        <label>Əminlik həddi: <b id="s-conf-val"></b>
+          <input type="range" min="0.1" max="0.95" step="0.05" id="s-conf">
+        </label>
+        <label>Maks. FPS
+          <input type="number" min="1" max="60" step="1" id="s-fps">
+        </label>
+        <label>Kadr eni (px)
+          <input type="number" min="320" max="3840" step="10" id="s-width">
+        </label>
+      </form>
+      <h3>İzlənən siniflər</h3>
+      <div id="s-classes" class="class-grid"></div>
+      <details class="more-classes"><summary>Bütün siniflər (COCO)</summary><div id="s-classes-all" class="class-grid"></div></details>
+      <button id="s-save" class="primary">💾 Yadda saxla</button>
+      <div id="s-msg" class="msg"></div>
+    </div>
+
+    <div class="card">
+      <h3>Qaydalar (YAML)</h3>
+      <p class="muted small">Hər qayda: <code>name</code>, <code>classes</code>, <code>zone</code>, <code>time</code> ("22:00-06:00"),
+        <code>min_seconds</code>, <code>cooldown</code>, <code>actions</code> (<span id="action-names"></span>).</p>
+      <textarea id="rules-yaml" spellcheck="false" rows="16"></textarea>
+      <div class="row">
+        <button id="r-validate" class="ghost">✔ Yoxla</button>
+        <button id="r-save" class="primary">💾 Qaydaları yadda saxla</button>
+      </div>
+      <div id="r-msg" class="msg"></div>
+    </div>
+
+    <div class="card">
+      <h3>Bildirişləri yoxla</h3>
+      <p class="muted small" id="tg-state"></p>
+      <div class="row">
+        <button data-test="telegram" class="ghost">Telegram test</button>
+        <button data-test="sound" class="ghost">Səs test</button>
+        <button data-test="snapshot" class="ghost">Şəkil çək</button>
+        <button data-test="webhook" class="ghost">Webhook test</button>
+      </div>
+      <div id="t-msg" class="msg"></div>
+    </div>
+  </section>
+</main>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-body">
+    <button class="modal-close" id="modal-close" aria-label="Bağla">✕</button>
+    <div id="modal-content"></div>
+  </div>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
