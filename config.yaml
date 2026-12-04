@@ -1,0 +1,107 @@
+# =====================================================================
+#  Kamera Nəzarət Sistemi — konfiqurasiya (config.yaml)
+#  Dəyişiklikdən sonra proqramı yenidən başladın (və ya panelin
+#  "Ayarlar" bölməsindən dəyişin — orada dərhal tətbiq olunur).
+#  Qeyd: panel faylı yenidən yazanda bu şərhlər itir; ilk dəfə
+#  config.yaml.bak ehtiyat nüsxəsi saxlanılır, şərhli nümunə isə
+#  config.example.yaml faylındadır.
+# =====================================================================
+
+# Video mənbəyi — YALNIZ bu sətri dəyişməklə kamera dəyişdirilir:
+#   0, 1, ...                 -> noutbukun / USB veb-kamerası (0 = birinci)
+#   rtsp://user:pass@IP:554/stream1  -> IP (küçə) kamerası
+#   tests/assets/sample.mp4   -> video fayl (demo / test)
+#   mock                      -> kamerasız test rejimi
+source: 0
+
+model: yolo11n.pt          # nano model — adi noutbuk prosessorunda sürətli işləyir
+device: auto               # auto = GPU varsa GPU, yoxdursa CPU
+confidence: 0.5            # 0–1: aşkarlama üçün minimum əminlik
+imgsz: 640                 # modelin giriş ölçüsü
+frame_width: 960           # kadr bu enə kiçildilir (sürət üçün)
+fps_limit: 10              # saniyədə ən çox neçə kadr analiz olunsun
+loop_video: true           # video fayl bitəndə yenidən başlasın
+webcam_backend: auto       # auto | dshow | msmf | v4l2 | any (Windows-da auto = DirectShow)
+
+# Hansı siniflər "maraqlıdır" (sayılır, hadisə yaradır). Model bütün 80 COCO sinfini tanıyır.
+classes_of_interest: [person, car, truck, bus, motorcycle, bicycle, dog, cat, bird]
+
+# Ekranda görünən adlar (olmayanlar ingiliscə göstərilir)
+class_names_az:
+  person: insan
+  car: maşın
+  truck: yük maşını
+  bus: avtobus
+  motorcycle: motosiklet
+  bicycle: velosiped
+  dog: it
+  cat: pişik
+  bird: quş
+
+show_other_classes: false  # maraqlı olmayan obyektləri də boz rəngdə göstər
+event_min_frames: 3        # yeni obyekt neçə kadr görünəndən sonra hadisə sayılsın (səhv aşkarlamalara qarşı)
+track_forget_seconds: 3    # obyekt neçə saniyə görünməsə "getdi" sayılsın
+
+# Zonalar — normallaşdırılmış koordinatlarla (0–1; 0,0 = sol yuxarı künc).
+# Ən rahatı paneldəki "Zonalar" bölməsindən çəkməkdir.
+zones: []
+#  - name: darvaza
+#    color: "#ff9800"
+#    points: [[0.05, 0.55], [0.35, 0.55], [0.35, 0.98], [0.05, 0.98]]
+
+# Qaydalar: şərtlər ödənəndə əməliyyatlar (actions) icra olunur.
+#   classes      — boş = istənilən maraqlı sinif
+#   zone         — (istəyə görə) zona adı
+#   time         — (istəyə görə) "22:00-06:00" (gecəni keçə bilər)
+#   min_seconds  — obyekt bu qədər saniyə qalmalıdır
+#   cooldown     — qayda yenidən işləməzdən əvvəl gözləmə (saniyə)
+#   actions      — snapshot, clip, telegram, sound, webhook, log (log həmişə aktivdir)
+rules:
+  - name: insan göründü
+    classes: [person]
+    min_seconds: 1
+    cooldown: 60
+    actions: [snapshot]
+  - name: gecə insan
+    classes: [person]
+    time: "22:00-06:00"
+    min_seconds: 2
+    cooldown: 60
+    actions: [snapshot, clip, telegram, sound]
+#  - name: gecə insan darvazada      # "darvaza" zonasını yaratdıqdan sonra
+#    classes: [person]
+#    zone: darvaza
+#    time: "22:00-06:00"
+#    min_seconds: 2
+#    cooldown: 60
+#    actions: [snapshot, clip, telegram, sound]
+#  - name: maşın həyətdə
+#    classes: [car, truck]
+#    zone: həyət
+#    actions: [snapshot, {webhook: {url: "http://192.168.1.50/relay/on"}}]
+
+clip:
+  pre_seconds: 5           # hadisədən əvvəlki saniyələr
+  post_seconds: 5          # hadisədən sonrakı saniyələr
+
+webhook:
+  url: ""                  # "webhook" əməliyyatı üçün standart ünvan
+  timeout: 5
+
+sound:
+  frequency: 1000          # Hz (Windows)
+  duration_ms: 400
+
+telegram:
+  timeout: 10              # token və chat_id .env faylındadır
+
+server:
+  port: 8000
+  lan_access: false        # true = telefondan (eyni Wi-Fi) açmaq üçün 0.0.0.0-a bağlanır. Şifrə qoymağı unutmayın (.env)!
+  open_browser: true       # başlayanda brauzeri aç
+
+storage:
+  data_dir: data           # şəkillər, videolar, hadisə bazası (events.db)
+  retention_days: 30       # bundan köhnə hadisə/fayllar silinir (0 = heç vaxt)
+
+font_path: ""              # boş = sistem şriftini avtomatik tap

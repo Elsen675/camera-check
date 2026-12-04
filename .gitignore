@@ -221,3 +221,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- Kamera Nəzarət Sistemi ---
+data/
+*.pt
+*.onnx
+config.yaml.bak
+config.yaml.tmp
+tests/assets/sample.mp4
